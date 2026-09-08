@@ -41,6 +41,7 @@ class GitHubRelease {
   final bool isDraft;
   final bool isPrerelease;
   final String htmlUrl;
+  final String uploadUrl;
   final String publishedAt;
   final List<GitHubReleaseAsset> assets;
 
@@ -52,6 +53,7 @@ class GitHubRelease {
     required this.isDraft,
     required this.isPrerelease,
     required this.htmlUrl,
+    required this.uploadUrl,
     required this.publishedAt,
     required this.assets,
   });
@@ -70,6 +72,7 @@ class GitHubRelease {
       isDraft: json['draft'] as bool? ?? false,
       isPrerelease: json['prerelease'] as bool? ?? false,
       htmlUrl: json['html_url'] as String? ?? '',
+      uploadUrl: json['upload_url'] as String? ?? '',
       publishedAt: json['published_at'] as String? ?? json['created_at'] as String? ?? '',
       assets: assetList,
     );
