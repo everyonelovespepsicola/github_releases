@@ -423,7 +423,7 @@ class _EditReleaseDialogState extends State<_EditReleaseDialog> {
             if (_errorMessage != null) ...[
               InfoBar(
                 title: const Text('Error'),
-                message: Text(_errorMessage!),
+                content: Text(_errorMessage!),
                 severity: InfoBarSeverity.error,
               ),
               const SizedBox(height: 12),
@@ -477,7 +477,7 @@ class _EditReleaseDialogState extends State<_EditReleaseDialog> {
               ],
             ),
             const SizedBox(height: 16),
-            const Text('ATTACHED ASSETS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textSecondary)),
+            Text('ATTACHED ASSETS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textSecondary)),
             const SizedBox(height: 8),
             if (_existingAssets.isEmpty && _newAssetsToUpload.isEmpty)
               Text('No asset binaries attached.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12))
@@ -501,7 +501,7 @@ class _EditReleaseDialogState extends State<_EditReleaseDialog> {
                             Text(asset.name, style: const TextStyle(fontSize: 11)),
                             const SizedBox(width: 6),
                             IconButton(
-                              icon: Icon(FluentIcons.dismiss, color: AppTheme.pastelCoral, size: 12),
+                              icon: Icon(FluentIcons.cancel, color: AppTheme.pastelCoral, size: 12),
                               onPressed: () => _deleteExistingAsset(asset),
                             ),
                           ],
@@ -524,7 +524,7 @@ class _EditReleaseDialogState extends State<_EditReleaseDialog> {
                           Text('$filename (NEW)', style: TextStyle(fontSize: 11, color: AppTheme.pastelTeal, fontWeight: FontWeight.bold)),
                           const SizedBox(width: 6),
                           IconButton(
-                            icon: Icon(FluentIcons.dismiss, color: AppTheme.pastelCoral, size: 12),
+                            icon: Icon(FluentIcons.cancel, color: AppTheme.pastelCoral, size: 12),
                             onPressed: () => setState(() => _newAssetsToUpload.remove(file)),
                           ),
                         ],
@@ -537,9 +537,9 @@ class _EditReleaseDialogState extends State<_EditReleaseDialog> {
             const SizedBox(height: 10),
             Button(
               onPressed: _pickNewAssets,
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: [
+                children: const [
                   Icon(FluentIcons.attach, size: 14),
                   SizedBox(width: 6),
                   Text('Add New Asset Files'),
