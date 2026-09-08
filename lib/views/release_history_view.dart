@@ -458,7 +458,6 @@ class _EditReleaseDialogState extends State<_EditReleaseDialog> {
                 controller: _bodyController,
                 maxLines: 6,
                 enableInteractiveSelection: true,
-                selectionControls: fluentTextSelectionControls,
                 placeholder: 'Describe the changes, features, or fixes in this release...',
               ),
             ),

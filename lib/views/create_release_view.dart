@@ -319,7 +319,6 @@ class _CreateReleaseViewState extends State<CreateReleaseView> {
                 controller: _bodyController,
                 maxLines: 8,
                 enableInteractiveSelection: true,
-                selectionControls: fluentTextSelectionControls,
                 placeholder: 'Describe your changes...',
               ),
             ),
