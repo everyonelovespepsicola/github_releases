@@ -182,4 +182,69 @@ class GitHubApiService {
 
     return response.statusCode == 240 || response.statusCode == 204;
   }
+
+  static Future<Map<String, dynamic>> updateRelease({
+    required String owner,
+    required String repo,
+    required int releaseId,
+    required String tagName,
+    required String title,
+    required String body,
+    required bool isDraft,
+    required bool isPrerelease,
+  }) async {
+    final token = await getSavedToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('GitHub Access Token is missing. Please add a Personal Access Token in Settings or log into GitHub CLI (gh auth login).');
+    }
+
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo/releases/$releaseId');
+    final payload = {
+      'tag_name': tagName,
+      'name': title.isNotEmpty ? title : tagName,
+      'body': body,
+      'draft': isDraft,
+      'prerelease': isPrerelease,
+    };
+
+    final response = await http.patch(
+      url,
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer $token',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'GitHubReleaseManager/1.0',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode(payload),
+    );
+
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } else {
+      throw Exception('Failed to update release (HTTP ${response.statusCode}): ${response.body}');
+    }
+  }
+
+  static Future<bool> deleteAsset({
+    required String owner,
+    required String repo,
+    required int assetId,
+  }) async {
+    final token = await getSavedToken();
+    if (token == null || token.isEmpty) return false;
+
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo/releases/assets/$assetId');
+    final response = await http.delete(
+      url,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'GitHubReleaseManager/1.0',
+      },
+    );
+
+    return response.statusCode == 204;
+  }
 }
