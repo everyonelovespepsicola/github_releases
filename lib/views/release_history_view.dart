@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 import '../models/github_release.dart';
 import '../models/repository_info.dart';
@@ -66,6 +68,23 @@ class _ReleaseHistoryViewState extends State<ReleaseHistoryView> {
           _isLoading = false;
         });
       }
+    }
+  }
+
+  Future<void> _editRelease(GitHubRelease release) async {
+    final repo = widget.activeRepo;
+    if (repo == null) return;
+
+    final updated = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => _EditReleaseDialog(
+        activeRepo: repo,
+        release: release,
+      ),
+    );
+
+    if (updated == true) {
+      _loadReleases();
     }
   }
 
@@ -185,6 +204,11 @@ class _ReleaseHistoryViewState extends State<ReleaseHistoryView> {
                                   Text(rel.title, style: TextStyle(color: AppTheme.textPrimary, fontSize: 14)),
                                   const Spacer(),
                                   IconButton(
+                                    icon: Icon(FluentIcons.edit, color: AppTheme.pastelTeal, size: 16),
+                                    onPressed: () => _editRelease(rel),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  IconButton(
                                     icon: Icon(FluentIcons.delete, color: AppTheme.pastelCoral, size: 16),
                                     onPressed: () => _deleteRelease(rel),
                                   ),
@@ -241,6 +265,302 @@ class _ReleaseHistoryViewState extends State<ReleaseHistoryView> {
                         );
                       },
                     ),
+    );
+  }
+}
+
+class _EditReleaseDialog extends StatefulWidget {
+  final RepositoryInfo activeRepo;
+  final GitHubRelease release;
+
+  const _EditReleaseDialog({
+    Key? key,
+    required this.activeRepo,
+    required this.release,
+  }) : super(key: key);
+
+  @override
+  State<_EditReleaseDialog> createState() => _EditReleaseDialogState();
+}
+
+class _EditReleaseDialogState extends State<_EditReleaseDialog> {
+  late TextEditingController _tagController;
+  late TextEditingController _titleController;
+  late TextEditingController _bodyController;
+  late bool _isDraft;
+  late bool _isPrerelease;
+
+  List<GitHubReleaseAsset> _existingAssets = [];
+  final List<File> _newAssetsToUpload = [];
+  bool _isSubmitting = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _tagController = TextEditingController(text: widget.release.tagName);
+    _titleController = TextEditingController(text: widget.release.title);
+    _bodyController = TextEditingController(text: widget.release.body);
+    _isDraft = widget.release.isDraft;
+    _isPrerelease = widget.release.isPrerelease;
+    _existingAssets = List.from(widget.release.assets);
+  }
+
+  @override
+  void dispose() {
+    _tagController.dispose();
+    _titleController.dispose();
+    _bodyController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickNewAssets() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(allowMultiple: true);
+      if (result != null && result.files.isNotEmpty) {
+        setState(() {
+          for (final path in result.paths) {
+            if (path != null) {
+              _newAssetsToUpload.add(File(path));
+            }
+          }
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Error picking files: $e';
+      });
+    }
+  }
+
+  Future<void> _deleteExistingAsset(GitHubReleaseAsset asset) async {
+    final success = await GitHubApiService.deleteAsset(
+      owner: widget.activeRepo.owner,
+      repo: widget.activeRepo.repo,
+      assetId: asset.id,
+    );
+
+    if (success) {
+      setState(() {
+        _existingAssets.removeWhere((a) => a.id == asset.id);
+      });
+    } else {
+      setState(() {
+        _errorMessage = 'Failed to delete asset ${asset.name}';
+      });
+    }
+  }
+
+  Future<void> _saveChanges() async {
+    final tagName = _tagController.text.trim();
+    if (tagName.isEmpty) {
+      setState(() {
+        _errorMessage = 'Tag Name cannot be empty.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final updatedReleaseJson = await GitHubApiService.updateRelease(
+        owner: widget.activeRepo.owner,
+        repo: widget.activeRepo.repo,
+        releaseId: widget.release.id,
+        tagName: tagName,
+        title: _titleController.text.trim(),
+        body: _bodyController.text,
+        isDraft: _isDraft,
+        isPrerelease: _isPrerelease,
+      );
+
+      final uploadUrlTemplate = updatedReleaseJson['upload_url'] as String? ?? widget.release.uploadUrl;
+
+      // Upload new assets if any
+      if (_newAssetsToUpload.isNotEmpty && uploadUrlTemplate.isNotEmpty) {
+        for (final file in _newAssetsToUpload) {
+          final filename = file.path.split(Platform.pathSeparator).last;
+          await GitHubApiService.uploadAsset(
+            uploadUrlTemplate: uploadUrlTemplate,
+            filePath: file.path,
+            fileName: filename,
+          );
+        }
+      }
+
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString();
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ContentDialog(
+      constraints: const BoxConstraints(maxWidth: 650, maxHeight: 700),
+      title: Row(
+        children: [
+          Icon(FluentIcons.edit, color: AppTheme.pastelTeal, size: 20),
+          const SizedBox(width: 8),
+          Text('Edit Release: ${widget.release.tagName}', style: const TextStyle(fontWeight: FontWeight.bold)),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_errorMessage != null) ...[
+              InfoBar(
+                title: const Text('Error'),
+                message: Text(_errorMessage!),
+                severity: InfoBarSeverity.error,
+              ),
+              const SizedBox(height: 12),
+            ],
+            Row(
+              children: [
+                Expanded(
+                  child: InfoLabel(
+                    label: 'Tag Name',
+                    child: TextBox(
+                      controller: _tagController,
+                      placeholder: 'e.g. v1.0.0',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: InfoLabel(
+                    label: 'Release Title',
+                    child: TextBox(
+                      controller: _titleController,
+                      placeholder: 'e.g. Version 1.0.0 Release',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            InfoLabel(
+              label: 'Release Notes (Description)',
+              child: TextBox(
+                controller: _bodyController,
+                maxLines: 6,
+                placeholder: 'Describe the changes, features, or fixes in this release...',
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Checkbox(
+                  checked: _isDraft,
+                  onChanged: (val) => setState(() => _isDraft = val ?? false),
+                  content: const Text('Save as Draft'),
+                ),
+                const SizedBox(width: 20),
+                Checkbox(
+                  checked: _isPrerelease,
+                  onChanged: (val) => setState(() => _isPrerelease = val ?? false),
+                  content: const Text('Set as Pre-release'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const Text('ATTACHED ASSETS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textSecondary)),
+            const SizedBox(height: 8),
+            if (_existingAssets.isEmpty && _newAssetsToUpload.isEmpty)
+              Text('No asset binaries attached.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12))
+            else ...[
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ..._existingAssets.map((asset) => Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.obsidianBackground,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: AppTheme.borderOutline),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(FluentIcons.download, color: AppTheme.pastelTeal, size: 12),
+                            const SizedBox(width: 6),
+                            Text(asset.name, style: const TextStyle(fontSize: 11)),
+                            const SizedBox(width: 6),
+                            IconButton(
+                              icon: Icon(FluentIcons.dismiss, color: AppTheme.pastelCoral, size: 12),
+                              onPressed: () => _deleteExistingAsset(asset),
+                            ),
+                          ],
+                        ),
+                      )),
+                  ..._newAssetsToUpload.map((file) {
+                    final filename = file.path.split(Platform.pathSeparator).last;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.pastelTeal.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: AppTheme.pastelTeal),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(FluentIcons.add, color: AppTheme.pastelTeal, size: 12),
+                          const SizedBox(width: 6),
+                          Text('$filename (NEW)', style: TextStyle(fontSize: 11, color: AppTheme.pastelTeal, fontWeight: FontWeight.bold)),
+                          const SizedBox(width: 6),
+                          IconButton(
+                            icon: Icon(FluentIcons.dismiss, color: AppTheme.pastelCoral, size: 12),
+                            onPressed: () => setState(() => _newAssetsToUpload.remove(file)),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
+            Button(
+              onPressed: _pickNewAssets,
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(FluentIcons.attach, size: 14),
+                  SizedBox(width: 6),
+                  Text('Add New Asset Files'),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        Button(
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _isSubmitting ? null : _saveChanges,
+          child: _isSubmitting
+              ? const SizedBox(width: 16, height: 16, child: ProgressRing(strokeWidth: 2))
+              : const Text('Save Release Changes'),
+        ),
+      ],
     );
   }
 }
