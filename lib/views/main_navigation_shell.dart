@@ -20,7 +20,6 @@ class MainNavigationShell extends StatefulWidget {
 class _MainNavigationShellState extends State<MainNavigationShell> {
   int _topIndex = 0;
   RepositoryInfo? _activeRepo;
-  final _customRepoUrlController = TextEditingController();
   final FlyoutController _repoFlyoutController = FlyoutController();
 
   @override
@@ -41,30 +40,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     if (repo != null && mounted) {
       setState(() {
         _activeRepo = repo;
-        _customRepoUrlController.text = repo.fullName;
       });
-    }
-  }
-
-  void _applyCustomRepoText() {
-    final text = _customRepoUrlController.text.trim();
-    if (text.isEmpty) return;
-
-    final parsed = GitConfigParser.parseRemoteUrl(text, '');
-    if (parsed != null && mounted) {
-      setState(() => _activeRepo = parsed);
-    } else if (text.contains('/')) {
-      final parts = text.split('/');
-      if (parts.length >= 2) {
-        setState(() {
-          _activeRepo = RepositoryInfo(
-            owner: parts[0],
-            repo: parts[1],
-            localPath: '',
-            remoteUrl: 'https://github.com/$text',
-          );
-        });
-      }
     }
   }
 
@@ -104,7 +80,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                                 Navigator.of(context).pop();
                                 setState(() {
                                   _activeRepo = repo;
-                                  _customRepoUrlController.text = repo.fullName;
                                 });
                               },
                             ),
@@ -138,38 +113,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                   ),
                 ),
                 const SizedBox(width: 12),
-
-                // Direct Repo Input Box
-                Expanded(
-                  child: Container(
-                    height: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    decoration: BoxDecoration(
-                      color: AppTheme.darkCardSurface,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppTheme.borderOutline),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(FluentIcons.code, color: AppTheme.pastelLavender, size: 14),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: TextBox(
-                            controller: _customRepoUrlController,
-                            placeholder: 'owner/repo or https://github.com/owner/repo',
-                            style: TextStyle(fontSize: 12, color: AppTheme.pastelTeal, fontWeight: FontWeight.bold),
-                            onSubmitted: (_) => _applyCustomRepoText(),
-                          ),
-                        ),
-                        IconButton(
-                          icon: Icon(FluentIcons.check_mark, size: 12, color: AppTheme.pastelGreen),
-                          onPressed: _applyCustomRepoText,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
 
                 const Expanded(child: WindowCaption()),
               ],
