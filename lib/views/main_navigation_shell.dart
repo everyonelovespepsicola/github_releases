@@ -182,7 +182,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               pane: NavigationPane(
                 selected: _topIndex,
                 onChanged: (index) => setState(() => _topIndex = index),
-                displayMode: PaneDisplayMode.expanded,
+                displayMode: PaneDisplayMode.auto,
                 items: [
                   PaneItem(
                     icon: const Icon(FluentIcons.rocket),
