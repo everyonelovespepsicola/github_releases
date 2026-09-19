@@ -437,5 +437,36 @@ class GitHubApiService {
     } catch (_) {}
     return null;
   }
+
+  static Future<bool> updateRepoVisibility(String owner, String repo, bool makePrivate) async {
+    try {
+      final visibility = makePrivate ? 'private' : 'public';
+      final shell = Shell(throwOnError: false);
+      final result = await shell.run('gh repo edit $owner/$repo --visibility $visibility --accept-visibility-change-consequences');
+      if (result.isNotEmpty && result.first.exitCode == 0) {
+        return true;
+      }
+    } catch (_) {}
+
+    // Fallback to GitHub REST API PATCH request
+    final token = await getSavedToken();
+    if (token == null || token.isEmpty) return false;
+
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo');
+    final response = await http.patch(
+      url,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'GitHubReleaseManager/1.0',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'private': makePrivate,
+      }),
+    );
+    return response.statusCode == 200;
+  }
 }
 

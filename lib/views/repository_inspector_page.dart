@@ -190,9 +190,216 @@ class _RepositoryInspectorPageState extends State<RepositoryInspectorPage> {
               ),
             ),
           ),
+          const SizedBox(height: 16),
+
+          // Repository Visibility Switcher Card
+          Card(
+            backgroundColor: AppTheme.darkCardSurface,
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(FluentIcons.lock, size: 16, color: AppTheme.pastelLavender),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Repository Visibility Settings',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Switching repository visibility affects access control, public forks, and security permissions.',
+                    style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                  ),
+                  const SizedBox(height: 16),
+
+                  Row(
+                    children: [
+                      // Radio Button Option 1: Public
+                      GestureDetector(
+                        onTap: isPrivate ? () => _confirmAndSwitchVisibility(makePrivate: false) : null,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: !isPrivate ? AppTheme.pastelGreen.withValues(alpha: 0.15) : AppTheme.obsidianBackground,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: !isPrivate ? AppTheme.pastelGreen : AppTheme.borderOutline,
+                              width: !isPrivate ? 1.5 : 1.0,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 16,
+                                height: 16,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: !isPrivate ? AppTheme.pastelGreen : const Color(0xFF8A8A8A),
+                                    width: !isPrivate ? 5 : 1.5,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                FluentIcons.globe,
+                                size: 14,
+                                color: !isPrivate ? AppTheme.pastelGreen : const Color(0xFF8A8A8A),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Public',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: !isPrivate ? AppTheme.pastelGreen : const Color(0xFF8A8A8A),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+
+                      // Radio Button Option 2: Private
+                      GestureDetector(
+                        onTap: !isPrivate ? () => _confirmAndSwitchVisibility(makePrivate: true) : null,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isPrivate ? AppTheme.pastelGreen.withValues(alpha: 0.15) : AppTheme.obsidianBackground,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: isPrivate ? AppTheme.pastelGreen : AppTheme.borderOutline,
+                              width: isPrivate ? 1.5 : 1.0,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 16,
+                                height: 16,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: isPrivate ? AppTheme.pastelGreen : const Color(0xFF8A8A8A),
+                                    width: isPrivate ? 5 : 1.5,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                FluentIcons.lock,
+                                size: 14,
+                                color: isPrivate ? AppTheme.pastelGreen : const Color(0xFF8A8A8A),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Private',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: isPrivate ? AppTheme.pastelGreen : const Color(0xFF8A8A8A),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _confirmAndSwitchVisibility({required bool makePrivate}) async {
+    if (widget.activeRepo == null) return;
+    final repoName = widget.activeRepo!.fullName;
+    final targetVisibility = makePrivate ? 'PRIVATE' : 'PUBLIC';
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => ContentDialog(
+        title: Row(
+          children: [
+            Icon(FluentIcons.warning, color: Colors.warningSecondaryColor, size: 20),
+            const SizedBox(width: 8),
+            Text('Change Visibility to $targetVisibility?'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Are you sure you want to change the visibility of "$repoName" to $targetVisibility?',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              makePrivate
+                  ? 'Making a repository private will hide it from the public internet, restrict access to collaborators, and disable public pages.'
+                  : 'Making a repository public will make all source code, commit history, and releases visible to EVERYONE on the internet.',
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          Button(
+            child: const Text('Cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+          FilledButton(
+            style: ButtonStyle(
+              backgroundColor: WidgetStateProperty.all(
+                makePrivate ? AppTheme.accent : Colors.red,
+              ),
+            ),
+            child: Text('Confirm Change to $targetVisibility'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      setState(() => _isLoading = true);
+      final success = await GitHubApiService.updateRepoVisibility(
+        widget.activeRepo!.owner,
+        widget.activeRepo!.repo,
+        makePrivate,
+      );
+
+      if (mounted) {
+        if (success) {
+          await _loadRepoDetails();
+        } else {
+          setState(() => _isLoading = false);
+          await showDialog(
+            context: context,
+            builder: (ctx) => ContentDialog(
+              title: const Text('Visibility Change Failed'),
+              content: const Text('Could not update repository visibility. Please verify gh CLI or Personal Access Token permissions.'),
+              actions: [
+                Button(child: const Text('OK'), onPressed: () => Navigator.of(ctx).pop()),
+              ],
+            ),
+          );
+        }
+      }
+    }
   }
 
   Widget _buildDesktopSyncTab() {
