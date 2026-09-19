@@ -184,6 +184,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 onChanged: (index) => setState(() => _topIndex = index),
                 displayMode: PaneDisplayMode.expanded,
                 header: const SizedBox.shrink(),
+                toggleButton: const SizedBox.shrink(),
                 items: [
                   PaneItem(
                     icon: const Icon(FluentIcons.rocket),
