@@ -364,10 +364,14 @@ class _RepositoryInspectorPageState extends State<RepositoryInspectorPage> {
           FilledButton(
             style: ButtonStyle(
               backgroundColor: WidgetStateProperty.all(
-                makePrivate ? AppTheme.accent : Colors.red,
+                makePrivate ? AppTheme.pastelLavender : AppTheme.pastelGreen,
               ),
+              foregroundColor: WidgetStateProperty.all(Colors.black),
             ),
-            child: Text('Confirm Change to $targetVisibility'),
+            child: Text(
+              'Confirm Change to $targetVisibility',
+              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
           ),
         ],
