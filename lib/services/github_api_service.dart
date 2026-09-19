@@ -247,4 +247,195 @@ class GitHubApiService {
 
     return response.statusCode == 204;
   }
+
+  // --- GitHub Pages & Deployments ---
+
+  static Future<Map<String, dynamic>?> fetchPagesInfo(String owner, String repo) async {
+    final token = await getSavedToken();
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo/pages');
+    final headers = <String, String>{
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'GitHubReleaseManager/1.0',
+    };
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+
+    try {
+      final response = await http.get(url, headers: headers).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<bool> deletePagesSite(String owner, String repo) async {
+    final token = await getSavedToken();
+    if (token == null || token.isEmpty) return false;
+
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo/pages');
+    final response = await http.delete(
+      url,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'GitHubReleaseManager/1.0',
+      },
+    );
+    return response.statusCode == 204;
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchDeployments(String owner, String repo) async {
+    final token = await getSavedToken();
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo/deployments');
+    final headers = <String, String>{
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'GitHubReleaseManager/1.0',
+    };
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+
+    try {
+      final response = await http.get(url, headers: headers).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        final List<dynamic> jsonList = jsonDecode(response.body);
+        return jsonList.cast<Map<String, dynamic>>();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  static Future<bool> markDeploymentInactive(String owner, String repo, int deploymentId) async {
+    final token = await getSavedToken();
+    if (token == null || token.isEmpty) return false;
+
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo/deployments/$deploymentId/statuses');
+    final response = await http.post(
+      url,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'GitHubReleaseManager/1.0',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'state': 'inactive'}),
+    );
+    return response.statusCode == 201 || response.statusCode == 200;
+  }
+
+  static Future<bool> deleteDeployment(String owner, String repo, int deploymentId) async {
+    final token = await getSavedToken();
+    if (token == null || token.isEmpty) return false;
+
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo/deployments/$deploymentId');
+    final response = await http.delete(
+      url,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'GitHubReleaseManager/1.0',
+      },
+    );
+    return response.statusCode == 204;
+  }
+
+  // --- GitHub Secrets & Workflows ---
+
+  static Future<List<String>> fetchSecretNames(String owner, String repo) async {
+    final token = await getSavedToken();
+    if (token == null || token.isEmpty) return [];
+
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo/actions/secrets');
+    try {
+      final response = await http.get(
+        url,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'GitHubReleaseManager/1.0',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> json = jsonDecode(response.body);
+        final List<dynamic> secrets = json['secrets'] ?? [];
+        return secrets.map((e) => e['name'] as String).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  static Future<bool> deleteSecret(String owner, String repo, String secretName) async {
+    final token = await getSavedToken();
+    if (token == null || token.isEmpty) return false;
+
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo/actions/secrets/$secretName');
+    final response = await http.delete(
+      url,
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'GitHubReleaseManager/1.0',
+      },
+    );
+    return response.statusCode == 204;
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchWorkflowRuns(String owner, String repo) async {
+    final token = await getSavedToken();
+    if (token == null || token.isEmpty) return [];
+
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo/actions/runs?per_page=15');
+    try {
+      final response = await http.get(
+        url,
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Accept': 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'GitHubReleaseManager/1.0',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> json = jsonDecode(response.body);
+        final List<dynamic> runs = json['workflow_runs'] ?? [];
+        return runs.cast<Map<String, dynamic>>();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  // --- Repository Metadata ---
+
+  static Future<Map<String, dynamic>?> fetchRepoInfo(String owner, String repo) async {
+    final token = await getSavedToken();
+    final url = Uri.parse('https://api.github.com/repos/$owner/$repo');
+    final headers = <String, String>{
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'GitHubReleaseManager/1.0',
+    };
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+
+    try {
+      final response = await http.get(url, headers: headers).timeout(const Duration(seconds: 10));
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
 }
+

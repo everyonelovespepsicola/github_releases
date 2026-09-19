@@ -1,13 +1,13 @@
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:window_manager/window_manager.dart';
 import '../models/repository_info.dart';
 import '../services/git_config_parser.dart';
 import '../theme.dart';
-import 'create_release_view.dart';
-import 'release_history_view.dart';
+import 'releases_page.dart';
+import 'deployments_page.dart';
+import 'secrets_workflows_page.dart';
+import 'repository_inspector_page.dart';
 import 'settings_view.dart';
-
 import 'repository_picker_flyout.dart';
 
 class MainNavigationShell extends StatefulWidget {
@@ -26,7 +26,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   @override
   void initState() {
     super.initState();
-    // Default fallback to local directory scan or owner/repo
     _autoDetectCurrentRepo();
   }
 
@@ -69,19 +68,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     }
   }
 
-  void _showDialog(String title, String content) {
-    showDialog(
-      context: context,
-      builder: (ctx) => ContentDialog(
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        content: Text(content),
-        actions: [
-          Button(child: const Text('OK'), onPressed: () => Navigator.of(ctx).pop()),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ScaffoldPage(
@@ -100,7 +86,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 Text('GitHub Release Manager', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.textPrimary)),
                 const SizedBox(width: 20),
 
-                // GitHub Desktop Style Repository Selector Flyout Trigger
+                // Repository Selector Flyout Trigger
                 FlyoutTarget(
                   controller: _repoFlyoutController,
                   child: Button(
@@ -153,7 +139,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 ),
                 const SizedBox(width: 12),
 
-                // Quick Direct Repo Input Box
+                // Direct Repo Input Box
                 Expanded(
                   child: Container(
                     height: 32,
@@ -185,13 +171,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 ),
                 const SizedBox(width: 10),
 
-                // Window Drag Area & Controls
                 const Expanded(child: WindowCaption()),
               ],
             ),
           ),
 
-          // Main NavigationPane Content
+          // 5-Main Domain Pages NavigationPane
           Expanded(
             child: NavigationView(
               pane: NavigationPane(
@@ -201,16 +186,23 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 items: [
                   PaneItem(
                     icon: const Icon(FluentIcons.rocket),
-                    title: const Text('Create & Publish Release'),
-                    body: CreateReleaseView(
-                      activeRepo: _activeRepo,
-                      onReleaseCreated: () => setState(() => _topIndex = 1),
-                    ),
+                    title: const Text('Releases & Publishing'),
+                    body: ReleasesPage(activeRepo: _activeRepo),
                   ),
                   PaneItem(
-                    icon: const Icon(FluentIcons.history),
-                    title: const Text('Release History'),
-                    body: ReleaseHistoryView(activeRepo: _activeRepo),
+                    icon: const Icon(FluentIcons.globe),
+                    title: const Text('Pages & Deployments'),
+                    body: DeploymentsPage(activeRepo: _activeRepo),
+                  ),
+                  PaneItem(
+                    icon: const Icon(FluentIcons.lock),
+                    title: const Text('Secrets & Workflows'),
+                    body: SecretsWorkflowsPage(activeRepo: _activeRepo),
+                  ),
+                  PaneItem(
+                    icon: const Icon(FluentIcons.repo),
+                    title: const Text('Repository Inspector'),
+                    body: RepositoryInspectorPage(activeRepo: _activeRepo),
                   ),
                   PaneItem(
                     icon: const Icon(FluentIcons.settings),
@@ -226,3 +218,4 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     );
   }
 }
+
