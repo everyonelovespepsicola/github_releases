@@ -114,7 +114,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 ),
                 const SizedBox(width: 12),
 
-                const Expanded(child: WindowCaption()),
+                const Expanded(child: DragToMoveArea(child: SizedBox.expand())),
+                WindowCaption(
+                  brightness: Brightness.dark,
+                  backgroundColor: Colors.transparent,
+                ),
               ],
             ),
           ),
